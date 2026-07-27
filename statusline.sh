@@ -238,7 +238,15 @@ fi
 # Git 分支與髒標記（帶快取）
 # ═══════════════════════════════════════════════════════════════
 
-GIT_CACHE="/tmp/claude-statusline-git-cache"
+# 快取路徑以 cwd 為鍵，避免不同 repo 的並行 session 互相覆寫分支／髒標記
+if command -v md5 &>/dev/null; then
+  GIT_CACHE_KEY=$(printf '%s' "${cwd_full:-nocwd}" | md5 -q)
+elif command -v md5sum &>/dev/null; then
+  GIT_CACHE_KEY=$(printf '%s' "${cwd_full:-nocwd}" | md5sum | awk '{print $1}')
+else
+  GIT_CACHE_KEY="default"
+fi
+GIT_CACHE="/tmp/claude-statusline-git-cache-${GIT_CACHE_KEY}"
 GIT_CACHE_MAX_AGE=5
 
 git_branch="${branch:-}"
