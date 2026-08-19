@@ -367,6 +367,24 @@ if [[ -f "$pony_flag" ]]; then
   parts+=("${pony_color}[PONYTAIL${pony_mode:+:$pony_mode}]${RST}")
 fi
 
+# QA 週期進度：只有在 /qa-cycle 回合進行中才顯示，閒置時完全靜默。
+# 路徑用 glob 解析，外掛版本升級（0.1.0 -> …）時不會失效。
+qa_frag_sh=""
+for _c in "${CLAUDE_CONFIG_DIR:-$HOME/.config/claude-code}"/plugins/cache/*/claude-qa-manager/*/lib/statusline-fragment.sh; do
+  [[ -f "$_c" ]] && qa_frag_sh="$_c"
+done
+if [[ -n "$qa_frag_sh" ]]; then
+  # 傳入本 session 的目錄：狀態列的 $PWD 不等於 session 的工作目錄，
+  # 而 /tmp 的 scratch root 是全機共用的 —— 不限定專案的話，兩個同時進行的
+  # QA 回合會互相顯示對方的進度。
+  qa_frag=$(bash "$qa_frag_sh" "${cwd_full:-$PWD}" 2>/dev/null)
+  if [[ -n "$qa_frag" ]]; then
+    qa_color='\033[38;5;110m'
+    [[ "$qa_frag" == *stalled* ]] && qa_color='\033[38;5;203m'
+    parts+=("${qa_color}${qa_frag}${RST}")
+  fi
+fi
+
 line2=""
 for i in "${!parts[@]}"; do
   if (( i > 0 )); then
