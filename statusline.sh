@@ -238,7 +238,7 @@ fi
 # Git 分支與髒標記（帶快取）
 # ═══════════════════════════════════════════════════════════════
 
-# 快取路徑以 cwd 為鍵，避免不同 repo 的並行 session 互相覆寫分支／髒標記
+# 快取路徑以 cwd 為鍵，避免多個 session（不同 repo）互相覆寫分支/髒標記
 if command -v md5 &>/dev/null; then
   GIT_CACHE_KEY=$(printf '%s' "${cwd_full:-nocwd}" | md5 -q)
 elif command -v md5sum &>/dev/null; then
@@ -355,6 +355,16 @@ if [[ -n "${wt_name:-}" ]]; then
   parts+=("${YELLOW}⚙ worktree:${wt_name}${RST}")
 elif [[ -n "${agent_name:-}" ]]; then
   parts+=("${YELLOW}⚙ ${agent_name}${RST}")
+fi
+
+# Ponytail 模式指示器：旗標檔不存在 = 未啟用，不顯示。
+# 這是 ponytail 唯一的使用者可見管道 —— hooks 只寫進模型的 context（upstream #648）。
+pony_flag="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.ponytail-active"
+if [[ -f "$pony_flag" ]]; then
+  pony_mode=$(tr -d '[:space:]' < "$pony_flag" | tr '[:lower:]' '[:upper:]')
+  pony_color='\033[38;5;108m'
+  [[ "$pony_mode" == "ULTRA" ]] && pony_color='\033[38;5;173m'
+  parts+=("${pony_color}[PONYTAIL${pony_mode:+:$pony_mode}]${RST}")
 fi
 
 line2=""
